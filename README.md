@@ -12,3 +12,4 @@ Claudeさんとつくったhtml置き場
 - [pptx-translator.html](https://nu424.github.io/html-okiba-byclaude/pptx-translator.html): .pptxのテキストを原文と並べて校正しながら翻訳し、レイアウトを保ったまま書き出すワークベンチ（OpenRouter / Chrome内蔵AI）。
 - [zukai-parts-studio.html](https://nu424.github.io/html-okiba-byclaude/zukai-parts-studio.html): 言葉で頼んだ図をスライドに並べ、PowerPointで図形に変換できるSVGを書き出す（OpenRouter）。
 - [grounding-bench.html](https://nu424.github.io/html-okiba-byclaude/grounding-bench.html): 画像と探すものを渡して、複数モデルの検出位置を時間・コストつきで見くらべる（OpenRouter）。
+- [plug.html](https://nu424.github.io/html-okiba-byclaude/plug.html): SwitchBot プラグミニのMACアドレスを入れて、ブラウザから直接電源をON/OFFする（Web Bluetooth）。

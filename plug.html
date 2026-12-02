@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Plug Mini BLE 検証</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&family=Overpass+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: 計測器の操作パネル。静かで事務的、状態だけははっきり。
+IDEA: 壁のコンセントプレート。プレートそのものが電源ボタン。
+PICTURE: 大きなコンセント面。ONで穴の奥が灯る。
+COLOUR and TYPE: 白い樹脂プレート + 墨 + 通電のマゼンタ。Overpass。
+LAYOUT: 1カラム。MAC入力 → プレート → ON/OFF → ログ。
+*/
+:root{color-scheme:light dark;--bg:light-dark(#eef3f1,#0d1c24);--plate:light-dark(#fbfbf2,#16303b);--ink:light-dark(#13242e,#e6eef0);--mute:light-dark(#5b6b72,#93a7ae);--line:light-dark(#d5ddd9,#29424d);--on:#d6127e;--ok:light-dark(#1d7a4f,#5fd39b);--err:light-dark(#b3261e,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Overpass,system-ui,sans-serif;overflow-x:clip}
+main{max-width:520px;margin:0 auto;padding:24px 16px 48px;display:grid;gap:20px}
+h1{font-size:32px;line-height:1.05;margin:0;font-weight:800;text-wrap:balance}
+p{margin:0}.mute{color:var(--mute);font-size:14px}
+label{font-weight:600;font-size:14px;display:block;margin-bottom:6px}
+.row{display:flex;gap:8px}
+input{flex:1;font:500 17px "Overpass Mono",monospace;padding:10px 12px;min-height:48px;border:1.5px solid var(--line);border-radius:10px;background:var(--plate);color:var(--ink);text-transform:uppercase;letter-spacing:.02em}
+input:focus-visible,button:focus-visible{outline:3px solid var(--on);outline-offset:2px}
+input.bad{border-color:var(--err)}
+button{font:600 16px Overpass,sans-serif;min-height:48px;padding:0 18px;border-radius:10px;border:1.5px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer}
+button.ghost{background:transparent;color:var(--ink)}
+button:disabled{opacity:.4;cursor:not-allowed}
+.plate{position:relative;aspect-ratio:1/1.15;max-height:340px;width:min(100%,300px);margin:0 auto;background:var(--plate);border-radius:28px;border:1.5px solid var(--line);box-shadow:0 14px 0 -6px var(--line),0 24px 40px -18px #0006;display:grid;place-items:center}
+.plate svg{width:62%;height:auto}
+.slot{fill:light-dark(#2a3940,#06121a);transition:fill .3s}
+.lit .slot{fill:var(--on)}
+.plate .st{position:absolute;bottom:16px;font:500 13px "Overpass Mono",monospace;color:var(--mute)}
+.lit .st{color:var(--on)}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btns button{min-height:56px;font-size:18px}
+#on{background:var(--on);border-color:var(--on);color:#fff}
+.conn{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--mute);flex:none}
+.dot.c{background:var(--ok)}
+.warn{border:1.5px solid var(--err);border-radius:10px;padding:12px 14px;font-size:14px}
+.warn[hidden]{display:none}
+details{border-top:1px solid var(--line);padding-top:12px}
+summary{cursor:pointer;font-weight:600}
+#log{font:500 13px/1.5 "Overpass Mono",monospace;background:var(--plate);border:1px solid var(--line);border-radius:10px;padding:10px;max-height:260px;overflow:auto;white-space:pre-wrap;word-break:break-all;margin-top:10px}
+.e{color:var(--err)}.g{color:var(--ok)}
+.chk{display:flex;gap:8px;align-items:center;font-size:14px;margin-top:8px}
+.chk input{flex:none;width:20px;height:20px;min-height:0}
+@media (prefers-reduced-motion:reduce){.slot{transition:none}}
+</style>
+</head>
+<body>
+<main>
+  <div>
+    <h1>SwitchBot プラグミニを<br>ブラウザから直接</h1>
+    <p class="mute" style="margin-top:8px">Web Bluetooth で GATT に直接書き込む検証ページ。サーバーもアプリも経由しない。</p>
+  </div>
+
+  <div id="warn" class="warn" hidden></div>
+
+  <div>
+    <label for="mac">プラグの MAC アドレス</label>
+    <div class="row">
+      <input id="mac" placeholder="AA:BB:CC:DD:EE:FF" autocomplete="off" spellcheck="false" inputmode="text">
+    </div>
+    <label class="chk" for="loose"><input type="checkbox" id="loose">MAC で絞り込まない（見つからない時用）</label>
+  </div>
+
+  <div class="conn">
+    <span class="dot" id="dot"></span><span id="cst">未接続</span>
+    <span style="flex:1"></span>
+    <button id="pick" class="ghost">接続</button>
+    <button id="disc" class="ghost" disabled>切断</button>
+  </div>
+
+  <div class="plate" id="plate">
+    <svg viewBox="0 0 120 120" aria-hidden="true">
+      <circle cx="60" cy="60" r="54" fill="none" stroke="currentColor" stroke-opacity=".15" stroke-width="3"/>
+      <rect class="slot" x="34" y="36" width="12" height="34" rx="3"/>
+      <rect class="slot" x="74" y="36" width="12" height="34" rx="3"/>
+      <path class="slot" d="M52 84h16v8a8 8 0 0 1-16 0z"/>
+    </svg>
+    <div class="st" id="pst">状態不明</div>
+  </div>
+
+  <div class="btns">
+    <button id="on" disabled>ON</button>
+    <button id="off" disabled>OFF</button>
+  </div>
+
+  <details open>
+    <summary>ログ</summary>
+    <div id="log"></div>
+  </details>
+</main>
+
+<script>
+{
+const SVC='cba20d00-224d-11e6-9fb8-0002a5d5c51b';
+const TX ='cba20002-224d-11e6-9fb8-0002a5d5c51b';
+const RX ='cba20003-224d-11e6-9fb8-0002a5d5c51b';
+const COMPANY=0x0969; // Woan Technology (SwitchBot)
+const CMD={on:'570f50010180',off:'570f50010100'};
+const RETRY=3, CMD_TIMEOUT=8000, KEY='switchbot-plug-mac';
+
+const $=id=>document.getElementById(id);
+const macEl=$('mac'), logEl=$('log');
+let dev=null, tx=null, rx=null, pending=null, busy=false;
+
+const hex=b=>[...new Uint8Array(b.buffer||b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+const unhex=s=>new Uint8Array(s.match(/../g).map(h=>parseInt(h,16)));
+function log(msg,cls){
+  const d=document.createElement('div');
+  if(cls)d.className=cls;
+  d.textContent=new Date().toLocaleTimeString('ja-JP',{hour12:false})+'  '+msg;
+  logEl.prepend(d);
+}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const withTimeout=(p,ms,what)=>Promise.race([p,new Promise((_,j)=>setTimeout(()=>j(new Error(what+' が '+ms/1000+' 秒以内に終わらなかった')),ms))]);
+
+// --- MAC 入力と保存 ---
+function normMac(s){
+  const h=s.replace(/[^0-9a-f]/gi,'').toUpperCase();
+  return h.length===12?h.match(/../g).join(':'):null;
+}
+try{macEl.value=localStorage.getItem(KEY)||''}catch(e){}
+macEl.addEventListener('input',()=>{
+  const m=normMac(macEl.value);
+  macEl.classList.toggle('bad',!!macEl.value&&!m);
+  if(m){try{localStorage.setItem(KEY,m)}catch(e){}}
+});
+macEl.addEventListener('blur',()=>{const m=normMac(macEl.value);if(m)macEl.value=m});
+
+// --- 環境チェック ---
+function envProblem(){
+  const ua=navigator.userAgent;
+  if(/iPhone|iPad|iPod/.test(ua)&&!navigator.bluetooth)
+    return 'iOS の Safari / Chrome は Web Bluetooth 非対応（中身はすべて WebKit）。iOS で試すなら Bluefy などの Web Bluetooth 対応ブラウザアプリが必要。';
+  if(!window.isSecureContext)return 'HTTPS（または localhost）でないと Web Bluetooth は使えない。';
+  if(!navigator.bluetooth)return 'このブラウザには navigator.bluetooth が無い。Android の Chrome / Edge か、PC の Chrome で開いてみて。';
+  return null;
+}
+function showWarn(t){const w=$('warn');w.textContent=t;w.hidden=!t}
+showWarn(envProblem());
+
+// --- UI 状態 ---
+function setConn(c,label){
+  $('dot').classList.toggle('c',c);
+  $('cst').textContent=label||(c?'接続中':'未接続');
+  $('disc').disabled=!dev;
+  $('on').disabled=$('off').disabled=!dev||busy;
+}
+function setPower(on){
+  $('plate').classList.toggle('lit',on===true);
+  $('pst').textContent=on===true?'ON':on===false?'OFF':'状態不明';
+}
+
+// --- デバイス選択 ---
+$('pick').addEventListener('click',async()=>{
+  const p=envProblem(); if(p){showWarn(p);return}
+  const mac=normMac(macEl.value);
+  const loose=$('loose').checked;
+  if(!mac&&!loose){macEl.classList.add('bad');macEl.focus();log('MAC アドレスを入れて（12桁の16進）','e');return}
+  // SwitchBot の広告 manufacturer data（company 0x0969）は先頭6バイトが MAC。
+  // Web Bluetooth は MAC を公開しないので、ここを dataPrefix で照合して1台に絞る。
+  const opts=loose
+    ?{acceptAllDevices:true,optionalServices:[SVC]}
+    :{filters:[{manufacturerData:[{companyIdentifier:COMPANY,dataPrefix:unhex(mac.replace(/:/g,''))}]}],optionalServices:[SVC]};
+  try{
+    log(loose?'デバイス選択（全表示）':'デバイス選択（MAC '+mac+' で絞り込み）');
+    const d=await navigator.bluetooth.requestDevice(opts);
+    if(dev&&dev!==d)await disconnect();
+    dev=d;
+    dev.addEventListener('gattserverdisconnected',onDisc);
+    log('選択: '+(dev.name||'(名前なし)')+'  id='+dev.id,'g');
+    await connect();
+  }catch(e){
+    if(e.name==='NotFoundError')log('選択がキャンセルされた or 見つからなかった: '+e.message,'e');
+    else if(e.name==='SecurityError')showWarn('このページの枠（iframe）で Bluetooth が許可されていない: '+e.message+'。HTML を HTTPS の別ホスト（GitHub Pages 等）に置いて直接開いて試して。');
+    else log(e.name+': '+e.message,'e');
+    setConn(false);
+  }
+});
+
+async function connect(){
+  setConn(false,'接続中…');
+  const server=await withTimeout(dev.gatt.connect(),15000,'GATT 接続');
+  const svc=await server.getPrimaryService(SVC);
+  tx=await svc.getCharacteristic(TX);
+  rx=await svc.getCharacteristic(RX);
+  rx.addEventListener('characteristicvaluechanged',onNotify);
+  await rx.startNotifications();
+  log('GATT 接続・通知購読 OK','g');
+  setConn(true);
+}
+function onDisc(){
+  tx=rx=null;
+  log('GATT が切れた（次のコマンドで再接続する）');
+  setConn(false,dev?'切断（再接続可）':'未接続');
+}
+function onNotify(ev){
+  const v=new Uint8Array(ev.target.value.buffer);
+  log('RX '+hex(v));
+  if(pending){const p=pending;pending=null;p(v)}
+}
+async function disconnect(){
+  if(!dev)return;
+  try{if(rx)await rx.stopNotifications()}catch(e){}
+  dev.removeEventListener('gattserverdisconnected',onDisc);
+  if(dev.gatt.connected)dev.gatt.disconnect();
+  dev=tx=rx=null;
+  log('切断した');
+  setConn(false);
+}
+$('disc').addEventListener('click',disconnect);
+
+// --- コマンド送信（client.py の _switch 相当） ---
+async function sendOnce(cmdHex){
+  if(!dev.gatt.connected||!tx){log('再接続…');await connect()}
+  const resp=new Promise(r=>pending=r);
+  const data=unhex(cmdHex);
+  log('TX '+cmdHex);
+  if(tx.properties.writeWithoutResponse&&tx.writeValueWithoutResponse)await tx.writeValueWithoutResponse(data);
+  else await tx.writeValue(data);
+  try{return await withTimeout(resp,CMD_TIMEOUT,'応答待ち')}finally{pending=null}
+}
+async function sw(on){
+  if(!dev||busy)return;
+  busy=true;setConn(dev.gatt.connected);
+  const label=on?'ON':'OFF';
+  try{
+    let v=null,lastErr=null;
+    for(let i=1;i<=RETRY;i++){
+      try{v=await sendOnce(on?CMD.on:CMD.off);break}
+      catch(e){lastErr=e;log(label+' 試行 '+i+'/'+RETRY+' 失敗: '+e.message,'e');
+        try{if(dev.gatt.connected)dev.gatt.disconnect()}catch(_){}
+        await sleep(600)}
+    }
+    if(!v)throw lastErr;
+    // 仕様: RESP[0]=0x01 で成功、RESP[1]=0x80 なら ON / 0x00 なら OFF
+    const ok=v[0]===0x01&&v[1]===(on?0x80:0x00);
+    if(ok){setPower(on);log(label+' 成功','g')}
+    else{log(label+' 応答が想定外: '+hex(v),'e');if(v[0]===0x01&&(v[1]===0x80||v[1]===0x00))setPower(v[1]===0x80)}
+  }catch(e){log(label+' 失敗: '+e.message,'e')}
+  finally{busy=false;setConn(!!dev&&dev.gatt.connected)}
+}
+$('on').addEventListener('click',()=>sw(true));
+$('off').addEventListener('click',()=>sw(false));
+
+setConn(false);setPower(null);
+log('準備OK。'+(envProblem()?'ただしこの環境では BLE が使えなさそう':'MAC を入れて「接続」'));
+}
+</script>
+</body>
+</html>
