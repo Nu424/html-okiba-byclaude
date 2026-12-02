@@ -27,28 +27,34 @@
     --danger:#B24C3C;
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
-  html,body{height:100%;}
+  html{overflow-x:clip;}
   body{
     margin:0;
+    min-height:100dvh;
     background:var(--paper);
     color:var(--ink);
     font-family:'Inter',sans-serif;
     -webkit-font-smoothing:antialiased;
-    overflow-x:hidden;
+    overflow-x:clip;
   }
 
   /* ---------- Top bar ---------- */
   .topbar{
     position:sticky;top:0;z-index:20;
     background:var(--paper);
-    padding:14px 18px 12px;
+    padding:calc(14px + env(safe-area-inset-top, 0px)) 18px 12px;
     border-bottom:1px solid var(--line);
   }
   .topbar-row{
-    display:flex;align-items:center;justify-content:space-between;gap:10px;
+    display:flex;align-items:center;justify-content:space-between;gap:12px;
+    min-height:36px;
+  }
+  .topbar-left{
+    display:flex;align-items:center;gap:12px;
+    min-width:0;flex:1;
   }
   .brand{
-    display:flex;align-items:baseline;gap:8px;
+    display:flex;align-items:baseline;gap:8px;flex-shrink:0;
   }
   .brand-mark{
     font-family:'Lora',serif;font-weight:700;font-style:italic;
@@ -58,11 +64,51 @@
     font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;
     color:var(--ink-soft);
   }
+  .doc-pill{
+    display:none;align-items:center;gap:6px;
+    min-width:0;max-width:100%;
+    background:var(--paper-raised);
+    border:1px solid var(--line);
+    border-radius:100px;
+    padding:4px 5px 4px 12px;
+  }
+  .topbar.has-doc .doc-pill{display:inline-flex;}
+  .doc-pill-name{
+    font-family:'JetBrains Mono',monospace;font-size:12px;line-height:1.2;
+    color:var(--ink);
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+    min-width:0;
+  }
+  .close-btn{
+    flex-shrink:0;width:24px;height:24px;border-radius:50%;
+    background:transparent;border:none;display:flex;align-items:center;justify-content:center;
+    cursor:pointer;color:var(--ink-soft);padding:0;
+    transition:background .15s ease, color .15s ease;
+  }
+  .close-btn:hover{background:var(--line);color:var(--ink);}
+  .close-btn:active{background:var(--line-strong);}
+  .close-btn svg{width:13px;height:13px;}
+  .topbar-actions{
+    display:flex;align-items:center;gap:8px;flex-shrink:0;
+  }
   .stitch{
     margin-top:10px;height:1px;
     background-image:linear-gradient(to right, var(--line-strong) 60%, transparent 0%);
     background-position:top;background-size:8px 1px;background-repeat:repeat-x;
   }
+  .export-btn{
+    display:none;align-items:center;gap:6px;
+    background:var(--paper-raised);color:var(--ink);
+    border:1px solid var(--line-strong);border-radius:100px;
+    padding:8px 14px;font-family:'Inter',sans-serif;font-weight:600;font-size:13px;
+    cursor:pointer;flex-shrink:0;
+    transition:transform .15s ease, border-color .15s ease, color .15s ease, background .15s ease;
+  }
+  .topbar.has-doc .export-btn{display:flex;}
+  .export-btn:hover:not(:disabled){border-color:var(--accent);color:var(--accent);}
+  .export-btn:active:not(:disabled){transform:scale(.96);}
+  .export-btn:disabled{opacity:.55;cursor:wait;}
+  .export-btn svg{width:15px;height:15px;flex-shrink:0;}
   .import-btn{
     display:flex;align-items:center;gap:6px;
     background:var(--ink);color:var(--paper);
@@ -73,6 +119,17 @@
   }
   .import-btn:active{transform:scale(.96);}
   .import-btn svg{width:15px;height:15px;flex-shrink:0;}
+
+  @media (max-width:760px){
+    .topbar.has-doc .brand-sub{display:none;}
+  }
+  @media (max-width:640px){
+    .topbar{padding:calc(12px + env(safe-area-inset-top, 0px)) 14px 10px;}
+    .topbar.has-doc .brand{display:none;}
+    .topbar.has-doc .btn-label{display:none;}
+    .topbar.has-doc .export-btn,
+    .topbar.has-doc .import-btn{padding:8px 10px;}
+  }
 
   /* ---------- Empty state ---------- */
   .empty{
@@ -109,32 +166,13 @@
   /* ---------- Document view ---------- */
   .doc-wrap{display:none;}
   .doc-wrap.active{display:block;}
-  .doc-meta{
-    padding:18px 20px 6px;
-    display:flex;align-items:flex-start;justify-content:space-between;gap:12px;
-    max-width:1200px;margin:0 auto;
-  }
-  .doc-title{
-    font-family:'Lora',serif;font-weight:700;font-size:24px;line-height:1.25;
-    color:var(--ink);word-break:break-word;
-  }
-  .doc-filename{
-    margin-top:6px;font-family:'JetBrains Mono',monospace;font-size:11px;
-    color:var(--ink-soft);
-  }
-  .close-btn{
-    flex-shrink:0;width:32px;height:32px;border-radius:50%;
-    background:var(--line);border:none;display:flex;align-items:center;justify-content:center;
-    cursor:pointer;color:var(--ink-soft);
-  }
-  .close-btn:active{background:var(--line-strong);}
-  .close-btn svg{width:15px;height:15px;}
 
   article.markdown-body{
-    padding:14px 20px 100px;
+    padding:24px 20px 100px;
     font-family:'Inter',sans-serif;font-size:16px;line-height:1.75;color:var(--ink);
     max-width:1200px;margin:0 auto;
   }
+  .markdown-body > :first-child{margin-top:0;}
   .markdown-body h1,.markdown-body h2,.markdown-body h3,
   .markdown-body h4,.markdown-body h5{
     font-family:'Lora',serif;font-weight:600;color:var(--ink);
@@ -208,19 +246,33 @@
 </head>
 <body>
 
-  <div class="topbar">
+  <header class="topbar" id="topbar">
     <div class="topbar-row">
-      <div class="brand">
-        <span class="brand-mark">紙めくり</span>
-        <span class="brand-sub">md viewer</span>
+      <div class="topbar-left">
+        <div class="brand">
+          <span class="brand-mark">紙めくり</span>
+          <span class="brand-sub">md viewer</span>
+        </div>
+        <div class="doc-pill" id="doc-pill">
+          <span class="doc-pill-name" id="doc-filename" title=""></span>
+          <button type="button" class="close-btn" id="close-doc" aria-label="閉じる" title="閉じる">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
       </div>
-      <button class="import-btn" id="topbar-import">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-        インポート
-      </button>
+      <div class="topbar-actions">
+        <button type="button" class="export-btn" id="topbar-export" aria-label="HTMLとして書き出し" title="HTMLとして書き出し">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span class="btn-label" id="export-label">書き出し</span>
+        </button>
+        <button type="button" class="import-btn" id="topbar-import" aria-label="インポート" title="ファイルを開く">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          <span class="btn-label">インポート</span>
+        </button>
+      </div>
     </div>
     <div class="stitch"></div>
-  </div>
+  </header>
 
   <input type="file" id="file-input" accept=".md,.markdown,.txt,text/markdown,text/plain">
 
@@ -236,7 +288,7 @@
     </div>
     <h1>ページはまだ白紙</h1>
     <p>お手持ちの .md ファイルを選ぶと、ここに整えて表示するよ。</p>
-    <button class="empty-cta" id="empty-import">
+    <button type="button" class="empty-cta" id="empty-import">
       <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
       ファイルを選ぶ
     </button>
@@ -244,15 +296,6 @@
   </div>
 
   <div class="doc-wrap" id="doc-wrap">
-    <div class="doc-meta">
-      <div>
-        <div class="doc-title" id="doc-title">Untitled</div>
-        <div class="doc-filename" id="doc-filename">file.md</div>
-      </div>
-      <button class="close-btn" id="close-doc" aria-label="閉じる">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-      </button>
-    </div>
     <article class="markdown-body" id="doc-content"></article>
   </div>
 
@@ -261,18 +304,32 @@
 <script>
   marked.setOptions({ breaks: true, gfm: true });
 
-  const fileInput   = document.getElementById('file-input');
-  const emptyState  = document.getElementById('empty-state');
-  const docWrap     = document.getElementById('doc-wrap');
-  const docTitle    = document.getElementById('doc-title');
-  const docFilename = document.getElementById('doc-filename');
-  const docContent  = document.getElementById('doc-content');
-  const errorToast  = document.getElementById('error-toast');
+  const DEFAULT_TITLE = document.title;
+  const KATEX_BASE    = 'https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.10/';
+
+  const topbar        = document.getElementById('topbar');
+  const fileInput     = document.getElementById('file-input');
+  const emptyState    = document.getElementById('empty-state');
+  const docWrap       = document.getElementById('doc-wrap');
+  const docFilename   = document.getElementById('doc-filename');
+  const docContent    = document.getElementById('doc-content');
+  const exportBtn     = document.getElementById('topbar-export');
+  const exportLabel   = document.getElementById('export-label');
+  const errorToast    = document.getElementById('error-toast');
+
+  let currentDoc = null;
+  let toastTimer = null;
+  let mermaidReady = false;
+  let viewGen = 0;
+  let renderPromise = Promise.resolve();
+  let exporting = false;
+  let katexInlineCssPromise = null;
 
   function openPicker(){ fileInput.click(); }
   document.getElementById('topbar-import').addEventListener('click', openPicker);
   document.getElementById('empty-import').addEventListener('click', openPicker);
   document.getElementById('close-doc').addEventListener('click', showEmpty);
+  exportBtn.addEventListener('click', exportHtml);
 
   fileInput.addEventListener('change', (e) => {
     const f = e.target.files[0];
@@ -283,11 +340,20 @@
   function showError(msg){
     errorToast.textContent = msg;
     errorToast.classList.add('show');
-    setTimeout(() => errorToast.classList.remove('show'), 2600);
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => errorToast.classList.remove('show'), 2600);
   }
 
   function showEmpty(){
+    viewGen++;
+    renderPromise = Promise.resolve();
+    currentDoc = null;
+    topbar.classList.remove('has-doc');
+    docFilename.textContent = '';
+    docFilename.title = '';
+    document.title = DEFAULT_TITLE;
     docWrap.classList.remove('active');
+    docContent.innerHTML = '';
     emptyState.style.display = 'flex';
   }
 
@@ -312,7 +378,7 @@
   }
 
   function escapeHtml(s){
-    return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
   }
 
   function restoreMath(html, store){
@@ -330,9 +396,6 @@
       });
     }
   }
-
-  let mermaidReady = false;
-  let viewGen = 0;
 
   function ensureMermaid(){
     if (mermaidReady || !window.mermaid) return;
@@ -367,8 +430,7 @@
     mermaidReady = true;
   }
 
-  async function renderMermaid(container){
-    const gen = ++viewGen;
+  async function renderMermaid(container, gen){
     if (!window.mermaid) return;
     const blocks = [...container.querySelectorAll('pre > code.language-mermaid')];
     if (!blocks.length) return;
@@ -404,6 +466,220 @@
     }
   }
 
+  // ---- standalone offline HTML export ----
+  const EXPORT_BASE_CSS = `
+:root{
+  --paper:#FAF7F0;
+  --paper-raised:#FFFDF9;
+  --ink:#1C1B1A;
+  --ink-soft:#57524A;
+  --accent:#2F6F62;
+  --accent-soft:#DCEAE6;
+  --line:#E4DFD3;
+  --line-strong:#D2CBBB;
+  --danger:#B24C3C;
+}
+*{box-sizing:border-box;}
+html{overflow-x:clip;}
+body{
+  margin:0;
+  background:var(--paper);
+  color:var(--ink);
+  font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI','Hiragino Sans','Hiragino Kaku Gothic ProN','Yu Gothic UI',sans-serif;
+  -webkit-font-smoothing:antialiased;
+  overflow-x:clip;
+}
+article.markdown-body{
+  padding:36px 24px 80px;
+  font-size:16px;line-height:1.75;color:var(--ink);
+  max-width:1200px;margin:0 auto;
+}
+.markdown-body > :first-child{margin-top:0;}
+.markdown-body h1,.markdown-body h2,.markdown-body h3,
+.markdown-body h4,.markdown-body h5{
+  font-family:'Lora',Georgia,'Hiragino Mincho ProN','Yu Mincho',serif;
+  font-weight:600;color:var(--ink);
+  line-height:1.3;margin:1.5em 0 .5em;
+}
+.markdown-body h1{font-size:1.6em;border-bottom:1px solid var(--line);padding-bottom:.3em;}
+.markdown-body h2{font-size:1.35em;}
+.markdown-body h3{font-size:1.15em;}
+.markdown-body p{margin:.9em 0;}
+.markdown-body a{color:var(--accent);text-decoration-color:var(--line-strong);text-underline-offset:2px;}
+.markdown-body strong{font-weight:700;}
+.markdown-body em{font-style:italic;}
+.markdown-body blockquote{
+  margin:1.2em 0;padding:2px 0 2px 16px;
+  border-left:3px solid var(--accent);color:var(--ink-soft);font-style:italic;
+}
+.markdown-body code{
+  font-family:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace;
+  font-size:.87em;
+  background:var(--accent-soft);color:#204f45;padding:.15em .4em;border-radius:5px;
+}
+.markdown-body pre{
+  background:#211F1B;color:#F4F1E8;padding:14px 16px;border-radius:10px;
+  overflow-x:auto;margin:1.2em 0;-webkit-overflow-scrolling:touch;
+}
+.markdown-body pre code{background:none;color:inherit;padding:0;font-size:.85em;}
+.markdown-body ul,.markdown-body ol{padding-left:1.3em;margin:.9em 0;}
+.markdown-body li{margin:.35em 0;}
+.markdown-body img{max-width:100%;border-radius:8px;display:block;margin:1em 0;}
+.markdown-body hr{border:none;border-top:1px dashed var(--line-strong);margin:2em 0;}
+.markdown-body table{
+  width:100%;border-collapse:collapse;margin:1.2em 0;font-size:.92em;
+  display:block;overflow-x:auto;white-space:nowrap;
+}
+.markdown-body th,.markdown-body td{
+  border:1px solid var(--line);padding:8px 10px;text-align:left;
+}
+.markdown-body th{background:var(--paper-raised);font-weight:600;}
+.markdown-body .katex{font-size:1.05em;}
+.markdown-body .katex-display{
+  overflow-x:auto;overflow-y:hidden;padding:6px 2px 10px;
+  -webkit-overflow-scrolling:touch;
+}
+.markdown-body .mermaid-block{
+  margin:1.4em 0;padding:18px 16px;
+  background:var(--paper-raised);
+  border:1px solid var(--line);border-radius:12px;
+  overflow-x:auto;text-align:center;
+  -webkit-overflow-scrolling:touch;
+}
+.markdown-body .mermaid-block svg{
+  max-width:100%;height:auto;display:inline-block;vertical-align:top;
+}
+.markdown-body .mermaid-error{
+  background:#F8EFEB;border-color:#E7D0CB;text-align:left;
+}
+.markdown-body .mermaid-error-msg{
+  margin:0 0 10px;font-size:13px;color:var(--danger);text-align:left;
+}
+.markdown-body .mermaid-error pre{margin:0;}
+@media print{
+  body{background:#fff;}
+  article.markdown-body{padding:0;max-width:none;}
+  .markdown-body pre,.markdown-body .mermaid-block{break-inside:avoid;}
+}
+`.trim();
+
+  const KATEX_MATHML_FALLBACK_CSS =
+    '.katex-html{display:none;}.katex-display{display:block;text-align:center;margin:1em 0;overflow-x:auto;}';
+
+  function arrayBufferToBase64(buf){
+    const bytes = new Uint8Array(buf);
+    const chunk = 0x8000;
+    let bin = '';
+    for (let i = 0; i < bytes.length; i += chunk){
+      bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+    }
+    return btoa(bin);
+  }
+
+  async function getInlineKatexCss(){
+    if (katexInlineCssPromise) return katexInlineCssPromise;
+    katexInlineCssPromise = (async () => {
+      const res = await fetch(KATEX_BASE + 'katex.min.css');
+      if (!res.ok) throw new Error('KaTeX CSS fetch failed');
+      const css = await res.text();
+      const fontUrls = new Set();
+      const woff2Re = /url\((['"]?)(fonts\/[^)'"]+\.woff2)\1\)/g;
+      let m;
+      while ((m = woff2Re.exec(css)) !== null) fontUrls.add(m[2]);
+
+      const dataMap = new Map();
+      await Promise.all([...fontUrls].map(async (rel) => {
+        const fRes = await fetch(KATEX_BASE + rel);
+        if (!fRes.ok) throw new Error('KaTeX font fetch failed: ' + rel);
+        const buf = await fRes.arrayBuffer();
+        dataMap.set(rel, arrayBufferToBase64(buf));
+      }));
+
+      return css.replace(/@font-face\s*\{[^}]*\}/g, (block) => {
+        const wm = block.match(/url\((['"]?)(fonts\/[^)'"]+\.woff2)\1\)/);
+        if (!wm) return block;
+        const b64 = dataMap.get(wm[2]);
+        if (!b64) return block;
+        return block.replace(
+          /src\s*:[^;}]+/,
+          `src:url("data:font/woff2;base64,${b64}") format("woff2")`
+        );
+      });
+    })().catch((err) => {
+      katexInlineCssPromise = null;
+      throw err;
+    });
+    return katexInlineCssPromise;
+  }
+
+  function buildExportFilename(filename){
+    const base = filename.replace(/\.(md|markdown|txt)$/i, '');
+    return (base || 'document') + '.html';
+  }
+
+  async function buildExportHtml(doc, container){
+    let katexCss = '';
+    if (container.querySelector('.katex')){
+      try{
+        katexCss = await getInlineKatexCss();
+      }catch(err){
+        katexCss = KATEX_MATHML_FALLBACK_CSS;
+      }
+    }
+    const safeStyle = ((katexCss ? katexCss + '\n' : '') + EXPORT_BASE_CSS).replace(/<\/style>/gi, '<\\/style>');
+    return `<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>${escapeHtml(doc.title)}</title>
+<style>
+${safeStyle}
+</style>
+</head>
+<body>
+<article class="markdown-body">
+${container.innerHTML}
+</article>
+</body>
+</html>
+`;
+  }
+
+  function downloadHtml(html, filename){
+    const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  async function exportHtml(){
+    if (!currentDoc || exporting) return;
+    const gen = viewGen;
+    const doc = currentDoc;
+    exporting = true;
+    exportBtn.disabled = true;
+    exportLabel.textContent = '書き出し中…';
+    try{
+      await renderPromise;
+      if (gen !== viewGen || !currentDoc) return;
+      const html = await buildExportHtml(doc, docContent);
+      if (gen !== viewGen || !currentDoc) return;
+      downloadHtml(html, buildExportFilename(doc.filename));
+    }catch(err){
+      showError('書き出しに失敗したみたい');
+    }finally{
+      exporting = false;
+      exportBtn.disabled = false;
+      exportLabel.textContent = '書き出し';
+    }
+  }
+
   function loadFile(file){
     const validExt = /\.(md|markdown|txt)$/i.test(file.name);
     if (!validExt){
@@ -423,11 +699,16 @@
         showError('読み込みに失敗したみたい');
         return;
       }
-      docTitle.textContent = extractTitle(raw, file.name.replace(/\.(md|markdown|txt)$/i,''));
+      const gen = ++viewGen;
+      const title = extractTitle(raw, file.name.replace(/\.(md|markdown|txt)$/i,''));
+      currentDoc = { filename: file.name, title };
       docFilename.textContent = file.name;
+      docFilename.title = file.name;
+      document.title = `${file.name} — 紙めくり`;
+      topbar.classList.add('has-doc');
       docContent.innerHTML = html;
       renderMath(docContent);
-      renderMermaid(docContent);
+      renderPromise = renderMermaid(docContent, gen);
       emptyState.style.display = 'none';
       docWrap.classList.add('active');
       window.scrollTo(0,0);
